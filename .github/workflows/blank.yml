@@ -37,6 +37,17 @@ jobs:
             exit 1
           fi
           DIR=$(dirname "$SPEC")
+          # Buildozer deneme (rc) sürümü build-tools seçip çöküyor; rc sürümlerini atla
+          cat > "$DIR/duzelt.py" <<'PY'
+          import pathlib, buildozer.targets.android as a
+          p = pathlib.Path(a.__file__)
+          s = p.read_text()
+          old = "version = package_name.split(';')[1]\n"
+          assert old in s, "buildozer kodu degismis, duzeltme uygulanamadi"
+          p.write_text(s.replace(old, old + "            if 'rc' in version:\n                continue\n"))
+          PY
+          sed -i 's/^buildozer -v android debug/python duzelt.py\nbuildozer -v android debug/' "$DIR/build_android.sh"
+          grep -q '^python duzelt.py' "$DIR/build_android.sh"
           bash "$DIR/build_android.sh"
           mkdir -p apk-cikti
           cp "$DIR"/bin/*.apk apk-cikti/
